@@ -14,10 +14,12 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 	
 	Optional<Product> findByName(String name);
 	
-	List<Product> findByNameOrDescription(String name, String description);
+	List<Product> findByNameContainingIgnoreCaseOrDescriptionContainingIgnoreCaseAndActiveTrue(String name, String description);
+	
+	List<Product> findByNameContainingIgnoreCaseOrDescriptionContainingIgnoreCaseAndCategoryIdAndActiveTrue(String name, String description, Long categoryId);
 	
 	List<Product> findByActiveTrue();
 	
-	List<Product> findByCategoryId(Long categoryId);
+	List<Product> findByCategoryIdAndActiveTrue(Long categoryId);
 
 }

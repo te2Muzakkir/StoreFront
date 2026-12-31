@@ -2,7 +2,6 @@ package com.storefront.product.controller;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -22,16 +21,17 @@ import com.storefront.product.dto.ResponseDto;
 import com.storefront.product.service.CategoryService;
 
 import jakarta.validation.Valid;
+import lombok.AllArgsConstructor;
 
 @RestController
-@RequestMapping("/api/category")
+@RequestMapping("/api/categories")
 @Validated
+@AllArgsConstructor
 public class CategoryController {
 	
-	@Autowired
 	private CategoryService categoryService;
 	
-	@PostMapping("/create")
+	@PostMapping
 	public ResponseEntity<ResponseDto> create(@Valid @RequestBody CategoryDto categoryDto) {
 		categoryService.create(categoryDto);
 		return ResponseEntity
@@ -53,7 +53,7 @@ public class CategoryController {
                 .body(categoryService.getCategory(id));
 	}
 	
-	@PutMapping("/update")
+	@PutMapping
 	public ResponseEntity<ResponseDto> update(@Valid @RequestBody CategoryDto categoryDto) {
 		boolean isUpdated = categoryService.update(categoryDto);
         if(isUpdated) {
@@ -67,9 +67,9 @@ public class CategoryController {
         }
 	}
 	
-	@PatchMapping("/deactivate")
-	public ResponseEntity<ResponseDto> deactivate(@RequestParam("id") String id) {
-		boolean isdeleted = categoryService.deactivate(id);
+	@PatchMapping
+	public ResponseEntity<ResponseDto> updateStatus(@RequestParam Long id, @RequestParam boolean state) {
+		boolean isdeleted = categoryService.updateStatus(id, state);
 		 if(isdeleted) {
 	            return ResponseEntity
 	                    .status(HttpStatus.OK)
@@ -78,20 +78,6 @@ public class CategoryController {
 	            return ResponseEntity
 	                    .status(HttpStatus.EXPECTATION_FAILED)
 	                    .body(new ResponseDto(ProductConstants.STATUS_417, ProductConstants.MESSAGE_417_DELETE));
-	        }
-	}
-	
-	@PatchMapping("/activate")
-	public ResponseEntity<ResponseDto> activate(@RequestParam("id") String id) {
-		boolean isActivated = categoryService.activate(id);
-		 if(isActivated) {
-	            return ResponseEntity
-	                    .status(HttpStatus.OK)
-	                    .body(new ResponseDto(ProductConstants.STATUS_200, ProductConstants.MESSAGE_200));
-	        } else {
-	            return ResponseEntity
-	                    .status(HttpStatus.EXPECTATION_FAILED)
-	                    .body(new ResponseDto(ProductConstants.STATUS_417, ProductConstants.MESSAGE_417_UPDATE));
 	        }
 	}
 	

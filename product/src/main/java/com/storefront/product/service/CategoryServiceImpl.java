@@ -4,7 +4,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.storefront.product.dto.CategoryDto;
@@ -14,10 +13,12 @@ import com.storefront.product.exception.ResourceNotFoundException;
 import com.storefront.product.mapper.CategoryMapper;
 import com.storefront.product.repository.CategoryRepository;
 
+import lombok.AllArgsConstructor;
+
 @Service
+@AllArgsConstructor
 public class CategoryServiceImpl implements CategoryService {
 	
-	@Autowired
 	private CategoryRepository categoryRepository;
 
 	@Override
@@ -60,25 +61,14 @@ public class CategoryServiceImpl implements CategoryService {
 	}
 
 	@Override
-	public boolean deactivate(String id) {
-		boolean isDeactivate = false;
-		Category category = categoryRepository.findById(Long.valueOf(id)).orElseThrow(
-				() -> new ResourceNotFoundException("Category", "Id", id));
-		category.setActive(false);
+	public boolean updateStatus(Long id, boolean state) {
+		boolean isUpdated = false;
+		Category category = categoryRepository.findById(id).orElseThrow(
+				() -> new ResourceNotFoundException("Category", "Id", String.valueOf(id)));
+		category.setActive(state);
 		categoryRepository.save(category);
-		isDeactivate = true;
-		return isDeactivate;
-	}
-
-	@Override
-	public boolean activate(String id) {
-		boolean isActivated = false;
-		Category category = categoryRepository.findById(Long.valueOf(id)).orElseThrow(
-				() -> new ResourceNotFoundException("Category", "Id", id));
-		category.setActive(true);
-		categoryRepository.save(category);
-		isActivated = true;
-		return isActivated;
+		isUpdated = true;
+		return isUpdated;
 	}
 
 }

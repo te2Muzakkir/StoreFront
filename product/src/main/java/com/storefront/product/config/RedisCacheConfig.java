@@ -44,9 +44,7 @@ public class RedisCacheConfig {
                 .cacheDefaults(defaultConfig)
                 .withInitialCacheConfigurations(Map.of(
                         ProductConstants.PRODUCT_BY_ID, defaultConfig.entryTtl(new RandomTtlFunction(Duration.ofMinutes(30), Duration.ofMinutes(5))),
-                        ProductConstants.PRODUCT_BY_CATEGORY, defaultConfig.entryTtl(new RandomTtlFunction(Duration.ofMinutes(60), Duration.ofMinutes(10))),
-                        ProductConstants.PRODUCT_LOAD, defaultConfig.entryTtl(new RandomTtlFunction(Duration.ofMinutes(60), Duration.ofMinutes(10))),
-                        ProductConstants.PRODUCT_SEARCH, defaultConfig.entryTtl(new RandomTtlFunction(Duration.ofMinutes(10), Duration.ofMinutes(2)))
+                        ProductConstants.PRODUCT_LOAD, defaultConfig.entryTtl(new RandomTtlFunction(Duration.ofMinutes(60), Duration.ofMinutes(10)))
                 )).build();
 	}
 

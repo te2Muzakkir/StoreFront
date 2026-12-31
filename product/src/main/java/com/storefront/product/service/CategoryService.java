@@ -17,8 +17,6 @@ public interface CategoryService {
 	
 	public boolean update(CategoryDto categoryDto);
 	
-	public boolean deactivate(String id);
+	public boolean updateStatus(Long id, boolean state);
 	
-	public boolean activate(String id);
-
 }

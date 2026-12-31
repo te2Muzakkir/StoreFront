@@ -6,16 +6,16 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.Caching;
-import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.storefront.product.config.ProductConstants;
 import com.storefront.product.dto.InventoryMovementDto;
-import com.storefront.product.dto.ProductDto;
+import com.storefront.product.dto.ProductRequestDto;
+import com.storefront.product.dto.ProductResponseDto;
 import com.storefront.product.entity.Product;
 import com.storefront.product.exception.EntityAlreadyExistsException;
 import com.storefront.product.exception.ResourceNotFoundException;
@@ -24,27 +24,25 @@ import com.storefront.product.metrics.ProductMetricsService;
 import com.storefront.product.repository.ProductRepository;
 import com.storefront.product.service.client.InventoryFeignClient;
 
+import lombok.AllArgsConstructor;
+
 @Service
+@AllArgsConstructor
 public class ProductServiceImpl implements ProductService {
 	
-	@Autowired
 	private ProductRepository productRepository;
 	
-	@Autowired
 	private InventoryFeignClient inventoryFeignClient;
 	
-	@Autowired
 	private ProductMetricsService productMetricsService;
 
 	@Caching(evict = {
-		    @CacheEvict(cacheNames = ProductConstants.PRODUCT_BY_CATEGORY, allEntries = true),
-		    @CacheEvict(cacheNames = ProductConstants.PRODUCT_SEARCH, allEntries = true),
 		    @CacheEvict(cacheNames = ProductConstants.PRODUCT_BY_ID, allEntries = true),
 		    @CacheEvict(cacheNames = ProductConstants.PRODUCT_LOAD, allEntries = true)
 		})
 	@Transactional
 	@Override
-	public void create(ProductDto productDto) {
+	public void create(ProductRequestDto productDto) {
 		Optional<Product> optProduct = productRepository.findByName(productDto.getName());
 		if(optProduct.isPresent())
 			throw new EntityAlreadyExistsException("Product with name: "+productDto.getName()+" already exists.");
@@ -69,10 +67,21 @@ public class ProductServiceImpl implements ProductService {
 	)
 	@Transactional
 	@Override
-	public List<ProductDto> getProducts() {
-		return productRepository.findByActiveTrue().stream()
-				.map(product -> ProductMapper.mapToProductDto(product, new ProductDto()))
-				.collect(Collectors.toCollection(ArrayList::new));
+	public List<ProductResponseDto> getProducts(String search, Long categoryId) {
+		List<Product> productList = new ArrayList<>();
+		if(search != null && !search.isBlank() && categoryId != null) {
+			productList = productRepository
+					.findByNameContainingIgnoreCaseOrDescriptionContainingIgnoreCaseAndCategoryIdAndActiveTrue(search, search, categoryId);
+		} else if(search != null && !search.isBlank()) {
+			productList = productRepository.findByNameContainingIgnoreCaseOrDescriptionContainingIgnoreCaseAndActiveTrue(search, search);
+		} else if(categoryId != null) {
+			productList = productRepository.findByCategoryIdAndActiveTrue(categoryId);
+		} else {
+			productList = productRepository.findByActiveTrue();
+		}
+		return productList.stream()
+				.map(product -> ProductMapper.mapToProductDto(product, new ProductResponseDto()))
+				.collect(Collectors.toCollection(ArrayList::new));	
 	}
 
 	@Cacheable(
@@ -82,35 +91,20 @@ public class ProductServiceImpl implements ProductService {
 	)
 	@Transactional
 	@Override
-	public ProductDto getProductById(String id) {
+	public ProductResponseDto getProduct(String id) {
 		Optional<Product> optProduct = productRepository.findById(Long.valueOf(id));
 		if(optProduct.isEmpty())
 			throw new ResourceNotFoundException("Product", "id", id);
-		return ProductMapper.mapToProductDto(optProduct.get(), new ProductDto());
-	}
-	
-	@Cacheable(
-	        cacheNames = ProductConstants.PRODUCT_SEARCH,
-	        key = "#text",
-	        sync = true
-	)
-	@Transactional
-	@Override
-	public List<ProductDto> getProductByNameOrDescription(String text) {
-		return productRepository.findByNameOrDescription(text, text).stream()
-				.map(product -> ProductMapper.mapToProductDto(product, new ProductDto()))
-				.collect(Collectors.toCollection(ArrayList::new));
+		return ProductMapper.mapToProductDto(optProduct.get(), new ProductResponseDto());
 	}
 
 	@Caching(evict = {
-		    @CacheEvict(cacheNames = ProductConstants.PRODUCT_BY_CATEGORY, allEntries = true),
-		    @CacheEvict(cacheNames = ProductConstants.PRODUCT_SEARCH, allEntries = true),
 		    @CacheEvict(cacheNames = ProductConstants.PRODUCT_BY_ID, allEntries = true),
 		    @CacheEvict(cacheNames = ProductConstants.PRODUCT_LOAD, allEntries = true)
 		})
 	@Transactional
 	@Override
-	public boolean update(ProductDto productDto) {
+	public boolean update(ProductRequestDto productDto) {
 		boolean isUpdated = false;
 		Product product = productRepository.findById(productDto.getProductId()).orElseThrow(
 				() -> new ResourceNotFoundException("Product", "name", productDto.getName()));
@@ -136,55 +130,23 @@ public class ProductServiceImpl implements ProductService {
 	}
 
 	@Caching(evict = {
-		    @CacheEvict(cacheNames = ProductConstants.PRODUCT_BY_CATEGORY, allEntries = true),
-		    @CacheEvict(cacheNames = ProductConstants.PRODUCT_SEARCH, allEntries = true),
 		    @CacheEvict(cacheNames = ProductConstants.PRODUCT_BY_ID, allEntries = true),
 		    @CacheEvict(cacheNames = ProductConstants.PRODUCT_LOAD, allEntries = true)
 		})
 	@Transactional
 	@Override
-	public boolean deactivate(String id) {
-		boolean isdeactivated = false;
-		Product product = productRepository.findById(Long.valueOf(id)).orElseThrow(
-				() -> new ResourceNotFoundException("Product", "Id", id));
-		product.setActive(false);
+	public boolean updateStatus(Long id, boolean state){
+		boolean isUpdated = false;
+		Product product = productRepository.findById(id).orElseThrow(
+				() -> new ResourceNotFoundException("Product", "Id", String.valueOf(id)));
+		product.setActive(state);
 		productRepository.save(product);
-		isdeactivated = true;
-		productMetricsService.incrementDeactivated();
-		return isdeactivated;
-	}
-
-	@Cacheable(
-		    cacheNames = ProductConstants.PRODUCT_BY_CATEGORY,
-		    key = "#categoryId",
-		    sync = true
-		)
-	@Transactional
-	@Override
-	public List<ProductDto> findByCategory(Long categoryId) {
-		List<Product> products = productRepository.findByCategoryId(categoryId);
-		return products.stream()
-				.map(product -> ProductMapper.mapToProductDto(product, new ProductDto()))
-				.collect(Collectors.toCollection(ArrayList::new));
-	}
-
-	@Caching(evict = {
-		    @CacheEvict(cacheNames = ProductConstants.PRODUCT_BY_CATEGORY, allEntries = true),
-		    @CacheEvict(cacheNames = ProductConstants.PRODUCT_SEARCH, allEntries = true),
-		    @CacheEvict(cacheNames = ProductConstants.PRODUCT_BY_ID, allEntries = true),
-		    @CacheEvict(cacheNames = ProductConstants.PRODUCT_LOAD, allEntries = true)
-		})
-	@Transactional
-	@Override
-	public boolean activate(String id) {
-		boolean isActivated = false;
-		Product product = productRepository.findById(Long.valueOf(id)).orElseThrow(
-				() -> new ResourceNotFoundException("Product", "Id", id));
-		product.setActive(true);
-		productRepository.save(product);
-		isActivated = true;
-		productMetricsService.incrementActivated();
-		return isActivated;
+		isUpdated = true;
+		if(state)
+			productMetricsService.incrementActivated();
+		else
+			productMetricsService.incrementDeactivated();
+		return isUpdated;
 	}
 
 }

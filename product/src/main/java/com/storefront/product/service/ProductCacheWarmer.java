@@ -22,7 +22,7 @@ public class ProductCacheWarmer {
     	try {
     		LOGGER.info("Starting Product cache warming...");
     		long start = System.currentTimeMillis();
-    		productService.getProducts();
+    		productService.getProducts("", null);
     		long end = System.currentTimeMillis();
     		LOGGER.info("Product cache warming completed in {} ms", (end - start));
     	} catch (Exception e) {

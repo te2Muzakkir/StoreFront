@@ -4,25 +4,20 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
-import com.storefront.product.dto.ProductDto;
+import com.storefront.product.dto.ProductRequestDto;
+import com.storefront.product.dto.ProductResponseDto;
 
 @Service
 public interface ProductService {
 
-	public void create(ProductDto productDto);
+	public void create(ProductRequestDto productDto);
 
-	public List<ProductDto> getProducts();
+	public List<ProductResponseDto> getProducts(String search, Long categoryId);
 
-	public ProductDto getProductById(String id);
+	public ProductResponseDto getProduct(String id);
 	
-	public List<ProductDto> getProductByNameOrDescription(String text);
+	public boolean update(ProductRequestDto productDto);
 
-	public boolean update(ProductDto productDto);
-
-	public boolean deactivate(String id);
+	public boolean updateStatus(Long id, boolean state);
 	
-	public List<ProductDto> findByCategory(Long categoryId);
-	
-	public boolean activate(String id);
-
 }
